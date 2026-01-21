@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Albion Cipher v4.1 – Hybrid</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:#0f1220; color:#e7e9ff; margin:0; }
+    header { padding:16px 20px; background:#151a3a; position:sticky; top:0; }
+    h1 { margin:0; font-size:20px; }
+    .container { padding:20px; max-width:1100px; margin:auto; }
+    .grid { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+    .card { background:#151a3a; border-radius:12px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+    label { display:block; font-size:12px; opacity:.9; margin-bottom:6px; }
+    input, textarea, button, select { width:100%; padding:10px 12px; border-radius:10px; border:1px solid #2a2f6a; background:#0f1220; color:#e7e9ff; }
+    textarea { min-height:90px; resize:vertical; }
+    button { cursor:pointer; background:#5c6cff; border:none; font-weight:600; }
+    button.secondary { background:#2a2f6a; }
+    .row { display:flex; gap:10px; }
+    .row > * { flex:1; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .steps { max-height:360px; overflow:auto; }
+    .step { border-bottom:1px dashed #2a2f6a; padding:10px 0; }
+    .tag { display:inline-block; padding:2px 8px; border-radius:999px; background:#2a2f6a; font-size:12px; margin-right:6px; }
+    footer { opacity:.7; padding:14px 20px; text-align:center; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Albion Cipher v4.1 — Hybrid (Encrypt • Decrypt • Step-by-Step)</h1>
+  </header>
+
+  <div class="container">
+    <div class="grid">
+      <div class="card">
+        <label>Mode</label>
+        <select id="mode">
+          <option value="encrypt">Encrypt</option>
+          <option value="decrypt">Decrypt</option>
+        </select>
+
+        <div id="encryptPanel">
+          <label>Plaintext</label>
+          <textarea id="plaintext" placeholder="Contoh: AKU"></textarea>
+        </div>
+
+        <div id="decryptPanel" style="display:none">
+          <label>Cipher Tokens (1 per baris)</label>
+          <textarea id="ciphertext" placeholder="Contoh:\nGO-dagger-T4.2\nOU-quartstaff-T4.3"></textarea>
+        </div>
+
+        <label>Key</label>
+        <input id="key" placeholder="Contoh: aku" />
+
+        <div class="row" style="margin-top:10px">
+          <button id="run">Run</button>
+          <button class="secondary" id="clear">Clear</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <label>Output</label>
+        <textarea id="output" class="mono" readonly></textarea>
+        <label style="margin-top:10px">Step-by-Step</label>
+        <div id="steps" class="steps mono"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Offline-first • Client-side only • Educational</footer>
+
+<script>
+  // ===== Constants =====
+  const DOMAIN = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 ";
+  const QUALITIES = ["NO","GO","OU","EX","MA"]; // 5
+  const EQUIPMENTS = [
+    "helmet","armor","shoes","cape","bag",
+    "staff","bow","dagger","spear","quartstaff",
+    "shapeshifter","sword","axe","mace","hammer",
+    "war_glove","crossbow","shield","torch" // 19
+  ];
+  const TIERS = [
+    "4.1","4.2","4.3","4.4",
+    "5.1","5.2","5.3","5.4",
+    "6.1","6.2","6.3","6.4",
+    "7.1","7.2","7.3","7.4",
+    "8.1","8.2","8.3","8.4" // 20 labels
+  ];
+  const MOD = DOMAIN.length; // 63
+
+  const $ = id => document.getElementById(id);
+
+  function idxChar(c){ return DOMAIN.indexOf(c); }
+  function charIdx(i){ return DOMAIN[i]; }
+
+  function encrypt(text, key){
+    const tokens = [];
+    const steps = [];
+    for(let i=0;i<text.length;i++){
+      const ch = text[i];
+      const P = idxChar(ch);
+      const K = idxChar(key[i % key.length]);
+      const C = (P + K + i) % MOD;
+      const q = QUALITIES[C % 5];
+      const eIdx = C % 19;
+      const tIdx = Math.floor(C / 19);
+      const token = `${q}-${EQUIPMENTS[eIdx]}-T${TIERS[tIdx]}`;
+      tokens.push(token);
+      steps.push({i, ch, P, K, C, q, eIdx, tIdx, token});
+    }
+    return { tokens, steps };
+  }
+
+  function decrypt(tokens, key){
+    let text = "";
+    const steps = [];
+    for(let i=0;i<tokens.length;i++){
+      const [q, item, tierT] = tokens[i].split("-");
+      const tier = tierT.slice(1);
+      const eIdx = EQUIPMENTS.indexOf(item);
+      const tIdx = TIERS.indexOf(tier);
+      const C = eIdx + (19 * tIdx);
+      const K = idxChar(key[i % key.length]);
+      const P = (C - K - i + MOD) % MOD;
+      const ch = charIdx(P);
+      text += ch;
+      steps.push({i, item, tier, eIdx, tIdx, C, K, P, ch});
+    }
+    return { text, steps };
+  }
+
+  function renderEncrypt(res){
+    $("output").value = res.tokens.join("\n");
+    $("steps").innerHTML = res.steps.map(s => `
+      <div class="step">
+        <span class="tag">i=${s.i}</span>
+        <span class="tag">P=${s.P}</span>
+        <span class="tag">K=${s.K}</span>
+        <div>C = (P + K + i) mod 63 = ${s.C}</div>
+        <div>QUALITY = ${s.q}, EQUIP = ${EQUIPMENTS[s.eIdx]}, TIER = ${TIERS[s.tIdx]}</div>
+        <div>→ ${s.token}</div>
+      </div>`).join("");
+  }
+
+  function renderDecrypt(res){
+    $("output").value = res.text;
+    $("steps").innerHTML = res.steps.map(s => `
+      <div class="step">
+        <span class="tag">i=${s.i}</span>
+        <span class="tag">e=${s.eIdx}</span>
+        <span class="tag">t=${s.tIdx}</span>
+        <div>C = e + (19 × t) = ${s.C}</div>
+        <div>P = (C − K − i) mod 63 = ${s.P}</div>
+        <div>→ ${s.ch}</div>
+      </div>`).join("");
+  }
+
+  $("mode").addEventListener("change", () => {
+    const m = $("mode").value;
+    $("encryptPanel").style.display = m === "encrypt" ? "block" : "none";
+    $("decryptPanel").style.display = m === "decrypt" ? "block" : "none";
+    $("output").value = "";
+    $("steps").innerHTML = "";
+  });
+
+  $("run").addEventListener("click", () => {
+    const key = $("key").value;
+    if(!key) return alert("Key wajib diisi");
+    if($("mode").value === "encrypt"){
+      const text = $("plaintext").value;
+      const res = encrypt(text, key);
+      renderEncrypt(res);
+    } else {
+      const tokens = $("ciphertext").value.split(/\n+/).filter(Boolean);
+      const res = decrypt(tokens, key);
+      renderDecrypt(res);
+    }
+  });
+
+  $("clear").addEventListener("click", () => {
+    $("plaintext").value = "";
+    $("ciphertext").value = "";
+    $("output").value = "";
+    $("steps").innerHTML = "";
+  });
+</script>
+</body>
+</html>
