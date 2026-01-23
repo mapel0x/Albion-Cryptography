@@ -1,188 +1,373 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Albion Cipher v4.1 – Hybrid</title>
-  <style>
-    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:#0f1220; color:#e7e9ff; margin:0; }
-    header { padding:16px 20px; background:#151a3a; position:sticky; top:0; }
-    h1 { margin:0; font-size:20px; }
-    .container { padding:20px; max-width:1100px; margin:auto; }
-    .grid { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
-    .card { background:#151a3a; border-radius:12px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
-    label { display:block; font-size:12px; opacity:.9; margin-bottom:6px; }
-    input, textarea, button, select { width:100%; padding:10px 12px; border-radius:10px; border:1px solid #2a2f6a; background:#0f1220; color:#e7e9ff; }
-    textarea { min-height:90px; resize:vertical; }
-    button { cursor:pointer; background:#5c6cff; border:none; font-weight:600; }
-    button.secondary { background:#2a2f6a; }
-    .row { display:flex; gap:10px; }
-    .row > * { flex:1; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    .steps { max-height:360px; overflow:auto; }
-    .step { border-bottom:1px dashed #2a2f6a; padding:10px 0; }
-    .tag { display:inline-block; padding:2px 8px; border-radius:999px; background:#2a2f6a; font-size:12px; margin-right:6px; }
-    footer { opacity:.7; padding:14px 20px; text-align:center; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Albion Cipher v4.1</title>
+
+<style>
+:root {
+  --bg-main: #5a3b8a;
+  --bg-dark: #3a255e;
+  --bg-panel: rgba(255,255,255,0.08);
+  --accent: #c9a7ff;
+  --border: rgba(255,255,255,0.2);
+  --text-main: #ffffff;
+  --text-soft: #d9ccff;
+}
+
+* { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, #6f4bb8, var(--bg-dark));
+  color: var(--text-main);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.app {
+  width: 95%;
+  max-width: 1100px;
+  background: linear-gradient(145deg, var(--bg-main), var(--bg-dark));
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.4);
+}
+
+.header {
+  text-align: center;
+  font-size: 26px;
+  font-weight: 700;
+  margin-bottom: 25px;
+}
+.header span { color: var(--accent); }
+
+.main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.panel h3 {
+  margin-top: 0;
+  font-size: 15px;
+  color: var(--text-soft);
+}
+
+select, textarea, input {
+  width: 100%;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  color: white;
+  margin-bottom: 15px;
+}
+
+textarea { height: 120px; resize: none; }
+
+.button-row { display: flex; gap: 10px; }
+
+button {
+  flex: 1;
+  padding: 12px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #8f6bff, #b08cff);
+  color: #1e1038;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.result-box {
+  height: 260px;
+  background: rgba(0,0,0,0.2);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  padding: 15px;
+  overflow-y: auto;
+  font-size: 14px;
+}
+
+.extended {
+  margin-top: 10px;
+  font-size: 13px;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.mapping {
+  margin-top: 22px;
+  background: rgba(0,0,0,0.25);
+  border-radius: 16px;
+  padding: 18px;
+  border: 1px solid var(--border);
+}
+.mapping ul {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+.mapping li { margin: 6px 0; color: var(--text-soft); }
+</style>
 </head>
+
 <body>
-  <header>
-    <h1>Albion Cipher v4.1 — Hybrid (Encrypt • Decrypt • Step-by-Step)</h1>
-  </header>
 
-  <div class="container">
-    <div class="grid">
-      <div class="card">
-        <label>Mode</label>
-        <select id="mode">
-          <option value="encrypt">Encrypt</option>
-          <option value="decrypt">Decrypt</option>
-        </select>
-
-        <div id="encryptPanel">
-          <label>Plaintext</label>
-          <textarea id="plaintext" placeholder="Contoh: AKU"></textarea>
-        </div>
-
-        <div id="decryptPanel" style="display:none">
-          <label>Cipher Tokens (1 per baris)</label>
-          <textarea id="ciphertext" placeholder="Contoh:\nGO-dagger-T4.2\nOU-quartstaff-T4.3"></textarea>
-        </div>
-
-        <label>Key</label>
-        <input id="key" placeholder="Contoh: aku" />
-
-        <div class="row" style="margin-top:10px">
-          <button id="run">Run</button>
-          <button class="secondary" id="clear">Clear</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <label>Output</label>
-        <textarea id="output" class="mono" readonly></textarea>
-        <label style="margin-top:10px">Step-by-Step</label>
-        <div id="steps" class="steps mono"></div>
-      </div>
-    </div>
+<div class="app">
+  <div class="header">
+    Albion Cipher <span>v4.1</span> — Encrypt • Decrypt
   </div>
 
-  <footer>Offline-first • Client-side only • Educational</footer>
+  <div class="main">
+
+    <!-- LEFT -->
+    <div class="panel">
+      <h3>MODE</h3>
+      <select id="mode">
+        <option value="encrypt">ENKRIP</option>
+        <option value="decrypt">DEKRIP</option>
+      </select>
+
+      <h3>Text</h3>
+      <textarea id="text"></textarea>
+
+      <h3>Key</h3>
+      <input type="text" id="key"/>
+
+      <div class="button-row">
+        <button onclick="process()">PROCESS</button>
+        <button onclick="clearAll()">CLEAR</button>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="panel">
+      <h3>OUTPUT</h3>
+      <div class="result-box" id="output">Output akan muncul di sini...</div>
+      <div class="extended" onclick="toggleExtended()">🔍 Extended (step-by-step)</div>
+    </div>
+
+  </div>
+
+   <!-- CYBER MAPPING -->
+  <div class="mapping">
+  <h3>🔐 Albion Cipher — Cyber Mapping</h3>
+
+  <!-- DOMAIN TABLE -->
+  <div class="map-section">
+    <h4>DOMAIN CHARACTER SET</h4>
+    <table class="cipher-table">
+      <tr>
+        <th>Index</th><th>Char</th>
+        <th>Index</th><th>Char</th>
+        <th>Index</th><th>Char</th>
+      </tr>
+      <tr><td>0</td><td>A</td><td>26</td><td>a</td><td>52</td><td>0</td>
+    <tr><td>1</td><td>B</td><td>27</td><td>b</td><td>53</td><td>1</td>
+    <tr><td>2</td><td>C</td><td>28</td><td>c</td><td>54</td><td>2</td>
+    <tr><td>3</td><td>D</td><td>29</td><td>d</td><td>55</td><td>3</td>
+    <tr><td>4</td><td>E</td><td>30</td><td>e</td><td>56</td><td>4</td>
+    <tr><td>5</td><td>F</td><td>31</td><td>f</td><td>57</td><td>5</td>
+    <tr><td>6</td><td>G</td><td>32</td><td>g</td><td>58</td><td>6</td>
+    <tr><td>7</td><td>H</td><td>33</td><td>h</td><td>59</td><td>7</td>
+    <tr><td>8</td><td>I</td><td>34</td><td>i</td><td>60</td><td>8</td>
+    <tr><td>9</td><td>J</td><td>35</td><td>j</td><td>61</td><td>9</td>
+    <tr><td>10</td><td>K</td><td>36</td><td>k</td><td>62</td><td>space</td>
+    <tr><td>11</td><td>L</td><td>37</td><td>l</td>
+    <tr><td>12</td><td>M</td><td>38</td><td>m</td>  
+    <tr><td>13</td><td>N</td><td>39</td><td>n</td>
+    <tr><td>14</td><td>O</td><td>40</td><td>o</td>
+    <tr><td>15</td><td>P</td><td>41</td><td>p</td>
+    <tr><td>16</td><td>Q</td><td>42</td><td>q</td>
+    <tr><td>17</td><td>R</td><td>43</td><td>r</td>
+    <tr><td>18</td><td>S</td><td>44</td><td>s</td>
+    <tr><td>19</td><td>T</td><td>45</td><td>t</td>
+    <tr><td>20</td><td>U</td><td>46</td><td>u</td>
+    <tr><td>21</td><td>V</td><td>47</td><td>v</td>
+    <tr><td>22</td><td>W</td><td>48</td><td>w</td>
+    <tr><td>23</td><td>X</td><td>49</td><td>x</td>
+    <tr><td>24</td><td>Y</td><td>50</td><td>y</td>
+    <tr><td>25</td><td>Z</td><td>51</td><td>z</td>
+
+    </table>
+  </div>
+
+  <!-- QUALITY TABLE -->
+  <div class="map-section">
+    <h4>QUALITY MAPPING</h4>
+    <table class="cipher-table">
+      <tr>
+        <th>No</th><th>Code</th><th>Description</th>
+      </tr>
+      <tr><td>0</td><td>NO</td><td>Normal</td></tr>
+      <tr><td>1</td><td>GO</td><td>Good</td></tr>
+      <tr><td>2</td><td>OU</td><td>Outstanding</td></tr>
+      <tr><td>3</td><td>EX</td><td>Excellent</td></tr>
+      <tr><td>4</td><td>MA</td><td>Masterpiece</td></tr>
+    </table>
+    
+  </div>
+
+  <!-- EQUIPMENT + TIER -->
+  <div class="map-section">
+    <h4>EQUIPMENT & TIER MAPPING</h4>
+    <table class="cipher-table">
+    <tr>
+      <th>Index</th><th>Equipment</th><th>Tier</th>
+    </tr>
+    <tr><td>0</td><td>helmet</td><td>4.1</td></tr>
+    <tr><td>1</td><td>armor</td><td>4.2</td></tr>
+    <tr><td>2</td><td>shoes</td><td>4.3</td></tr>
+    <tr><td>3</td><td>cape</td><td>4.4</td></tr>
+    <tr><td>4</td><td>bag</td><td>5.1</td></tr>
+    <tr><td>5</td><td>staff</td><td>5.2</td></tr>
+    <tr><td>6</td><td>bow</td><td>5.3</td></tr>
+    <tr><td>7</td><td>dagger</td><td>5.4</td></tr>
+    <tr><td>8</td><td>spear</td><td>6.1</td></tr>
+    <tr><td>9</td><td>quartstaff</td><td>6.2</td></tr>
+    <tr><td>10</td><td>shapeshifter</td><td>6.3</td></tr>
+    <tr><td>11</td><td>sword</td><td>6.4</td></tr>
+    <tr><td>12</td><td>axe</td><td>7.1</td></tr>
+    <tr><td>13</td><td>mace</td><td>7.2</td></tr>
+    <tr><td>14</td><td>hammer</td><td>7.3</td></tr>
+    <tr><td>15</td><td>war_glove</td><td>7.4</td></tr>
+    <tr><td>16</td><td>crossbow</td><td>8.1</td></tr>
+    <tr><td>17</td><td>shield</td><td>8.2</td></tr>
+    <tr><td>18</td><td>torch</td><td>8.3</td></tr>
+    <tr><td>19</td><td>-</td><td>8.4</td></tr>
+    </table>
+  </div>
+</div>
+
 
 <script>
-  // ===== Constants =====
-  const DOMAIN = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 ";
-  const QUALITIES = ["NO","GO","OU","EX","MA"]; // 5
-  const EQUIPMENTS = [
-    "helmet","armor","shoes","cape","bag",
-    "staff","bow","dagger","spear","quartstaff",
-    "shapeshifter","sword","axe","mace","hammer",
-    "war_glove","crossbow","shield","torch" // 19
-  ];
-  const TIERS = [
-    "4.1","4.2","4.3","4.4",
-    "5.1","5.2","5.3","5.4",
-    "6.1","6.2","6.3","6.4",
-    "7.1","7.2","7.3","7.4",
-    "8.1","8.2","8.3","8.4" // 20 labels
-  ];
-  const MOD = DOMAIN.length; // 63
+const DOMAIN = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 ";
+const QUALITIES = ["NO","GO","OU","EX","MA"];
+const EQUIPMENTS = [
+  "helmet","armor","shoes","cape","bag",
+  "staff","bow","dagger","spear","quartstaff",
+  "shapeshifter","sword","axe","mace","hammer",
+  "war_glove","crossbow","shield","torch"
+];
+const TIERS = [
+  "4.1","4.2","4.3","4.4",
+  "5.1","5.2","5.3","5.4",
+  "6.1","6.2","6.3","6.4",
+  "7.1","7.2","7.3","7.4",
+  "8.1","8.2","8.3","8.4"
+];
 
-  const $ = id => document.getElementById(id);
+const MOD = DOMAIN.length;
+let showExtended = false;
 
-  function idxChar(c){ return DOMAIN.indexOf(c); }
-  function charIdx(i){ return DOMAIN[i]; }
+const idx = c => DOMAIN.indexOf(c);
+const chr_ = i => DOMAIN[i];
 
-  function encrypt(text, key){
-    const tokens = [];
-    const steps = [];
-    for(let i=0;i<text.length;i++){
-      const ch = text[i];
-      const P = idxChar(ch);
-      const K = idxChar(key[i % key.length]);
-      const C = (P + K + i) % MOD;
-      const q = QUALITIES[C % 5];
-      const eIdx = C % 19;
-      const tIdx = Math.floor(C / 19);
-      const token = `${q}-${EQUIPMENTS[eIdx]}-T${TIERS[tIdx]}`;
-      tokens.push(token);
-      steps.push({i, ch, P, K, C, q, eIdx, tIdx, token});
-    }
-    return { tokens, steps };
+function encrypt(text, key) {
+  let tokens = [];
+  let steps = [];
+
+  for (let i = 0; i < text.length; i++) {
+    let P = idx(text[i]);
+    let K = idx(key[i % key.length]);
+    let C = (P + K + i) % MOD;
+
+    let q = QUALITIES[C % 5];
+    let e = EQUIPMENTS[C % 19];
+    let t = TIERS[Math.floor(C / 19)];
+
+    let token = `${q}${e}T${t}`;
+    tokens.push(token);
+
+    steps.push(
+      `[${i}] '${text[i]}' → P=${P}, K=${K} → C=${C} → ${token}`
+    );
   }
 
-  function decrypt(tokens, key){
-    let text = "";
-    const steps = [];
-    for(let i=0;i<tokens.length;i++){
-      const [q, item, tierT] = tokens[i].split("-");
-      const tier = tierT.slice(1);
-      const eIdx = EQUIPMENTS.indexOf(item);
-      const tIdx = TIERS.indexOf(tier);
-      const C = eIdx + (19 * tIdx);
-      const K = idxChar(key[i % key.length]);
-      const P = (C - K - i + MOD) % MOD;
-      const ch = charIdx(P);
-      text += ch;
-      steps.push({i, item, tier, eIdx, tIdx, C, K, P, ch});
-    }
-    return { text, steps };
+  return { result: tokens.join(""), steps };
+}
+
+function decrypt(stream, key) {
+  let tokens = [];
+  let i = 0;
+
+  while (i < stream.length) {
+    let q = stream.slice(i, i + 2); i += 2;
+
+    let equip = EQUIPMENTS.find(e => stream.startsWith(e, i));
+    i += equip.length;
+
+    i++; // skip 'T'
+    let tier = stream.slice(i, i + 3);
+    i += 3;
+
+    tokens.push({ equip, tier });
   }
 
-  function renderEncrypt(res){
-    $("output").value = res.tokens.join("\n");
-    $("steps").innerHTML = res.steps.map(s => `
-      <div class="step">
-        <span class="tag">i=${s.i}</span>
-        <span class="tag">P=${s.P}</span>
-        <span class="tag">K=${s.K}</span>
-        <div>C = (P + K + i) mod 63 = ${s.C}</div>
-        <div>QUALITY = ${s.q}, EQUIP = ${EQUIPMENTS[s.eIdx]}, TIER = ${TIERS[s.tIdx]}</div>
-        <div>→ ${s.token}</div>
-      </div>`).join("");
-  }
+  let text = "";
+  let steps = [];
 
-  function renderDecrypt(res){
-    $("output").value = res.text;
-    $("steps").innerHTML = res.steps.map(s => `
-      <div class="step">
-        <span class="tag">i=${s.i}</span>
-        <span class="tag">e=${s.eIdx}</span>
-        <span class="tag">t=${s.tIdx}</span>
-        <div>C = e + (19 × t) = ${s.C}</div>
-        <div>P = (C − K − i) mod 63 = ${s.P}</div>
-        <div>→ ${s.ch}</div>
-      </div>`).join("");
-  }
+  tokens.forEach((tok, i) => {
+    let eIdx = EQUIPMENTS.indexOf(tok.equip);
+    let tIdx = TIERS.indexOf(tok.tier);
+    let C = eIdx + (19 * tIdx);
 
-  $("mode").addEventListener("change", () => {
-    const m = $("mode").value;
-    $("encryptPanel").style.display = m === "encrypt" ? "block" : "none";
-    $("decryptPanel").style.display = m === "decrypt" ? "block" : "none";
-    $("output").value = "";
-    $("steps").innerHTML = "";
+    let K = idx(key[i % key.length]);
+    let P = (C - K - i + MOD) % MOD;
+
+    text += chr_(P);
+
+    steps.push(
+      `[${i}] ${tok.equip}T${tok.tier} → C=${C}, K=${K} → '${chr_(P)}'`
+    );
   });
 
-  $("run").addEventListener("click", () => {
-    const key = $("key").value;
-    if(!key) return alert("Key wajib diisi");
-    if($("mode").value === "encrypt"){
-      const text = $("plaintext").value;
-      const res = encrypt(text, key);
-      renderEncrypt(res);
-    } else {
-      const tokens = $("ciphertext").value.split(/\n+/).filter(Boolean);
-      const res = decrypt(tokens, key);
-      renderDecrypt(res);
-    }
-  });
+  return { result: text, steps };
+}
 
-  $("clear").addEventListener("click", () => {
-    $("plaintext").value = "";
-    $("ciphertext").value = "";
-    $("output").value = "";
-    $("steps").innerHTML = "";
-  });
+function process() {
+  const text = document.getElementById("text").value;
+  const key = document.getElementById("key").value;
+  const mode = document.getElementById("mode").value;
+  const output = document.getElementById("output");
+
+  if (!text || !key) {
+    alert("Text dan key wajib diisi");
+    return;
+  }
+
+  let data = mode === "encrypt"
+    ? encrypt(text, key)
+    : decrypt(text, key);
+
+  output.innerHTML = showExtended
+    ? `<b>Result:</b><br>${data.result}<hr>${data.steps.join("<br>")}`
+    : data.result;
+}
+
+function toggleExtended() {
+  showExtended = !showExtended;
+  process();
+}
+
+function clearAll() {
+  document.getElementById("text").value = "";
+  document.getElementById("key").value = "";
+  document.getElementById("output").innerText = "Output akan muncul di sini...";
+}
 </script>
+
 </body>
 </html>
